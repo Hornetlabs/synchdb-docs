@@ -31,7 +31,7 @@
       
       
       <link rel="icon" href="../../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.7">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
       
@@ -39,10 +39,10 @@
       
     
     
-      <link rel="stylesheet" href="../../../assets/stylesheets/main.ec1eaa64.min.css">
+      <link rel="stylesheet" href="../../../assets/stylesheets/main.57a0d79d.min.css">
       
         
-        <link rel="stylesheet" href="../../../assets/stylesheets/palette.ab4e12ef.min.css">
+        <link rel="stylesheet" href="../../../assets/stylesheets/palette.fb2fffe2.min.css">
       
       
 
@@ -60,14 +60,6 @@
         <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
       
     
-    
-      <link rel="stylesheet" href="../../../css/print-site.css">
-    
-      <link rel="stylesheet" href="../../../css/print-site-material.css">
-    
-      <link rel="stylesheet" href="../../../css/print-site.css">
-    
-      <link rel="stylesheet" href="../../../css/print-site-material.css">
     
       <link rel="stylesheet" href="../../../css/print-site.css">
     
@@ -1773,6 +1765,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="基於 FDW 的初始快照">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#mysql-sql-server" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        MySQL 和 SQL Server 的來源表讀鎖
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -2020,6 +2029,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="基於 FDW 的初始快照">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#mysql-sql-server" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        MySQL 和 SQL Server 的來源表讀鎖
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -2215,6 +2241,12 @@
 <li>在呼叫 <code>synchdb_start_engine_bgw()</code> 時自動觸發，快照模式要求執行快照，完成後不會再執行。</li>
 <li>必須有對應的 FDW 可用。</li>
 </ul>
+<h3 id="mysql-sql-server">MySQL 和 SQL Server 的來源表讀鎖<a class="headerlink" href="#mysql-sql-server" title="Permanent link">&para;</a></h3>
+<p>在 PostgreSQL 的 <code>postgresql.conf</code> 設定 <code>synchdb.fdw_snapshot_lock_tables = on</code> 並重新載入設定，對後續 FDW 資料快照生效。預設為 <code>off</code>。開啟時，入選表在複製期間可讀，寫入須等到快照讀完或失敗後才繼續。MySQL 帳號需有 <code>SELECT</code> 和 <code>LOCK TABLES</code> 權限；SQL Server 使用交易內的共用表鎖。請在快照期間暫停相關 DDL。</p>
+<p>SynchDB 從讀取 CDC 位點起持有來源表鎖，直到最後一張表掃描完畢。即使 PostgreSQL 本機交易使用 <code>REPEATABLE READ</code>，FDW 介面也未要求各次掃描共用同一個遠端快照。SynchDB 使用的 <code>mysql_fdw</code> 和 <code>tds_fdw</code> 無法保證所有表都讀到該位點的資料狀態。若讀完位點就解鎖，此後新增並在該表掃描前提交的資料列，可能先被全量快照複製，再由 CDC 重播。</p>
+<p>關閉時照常複製，並允許成功的完整快照接續 CDC，即使跨表資料可能來自不同時間點。兩種設定都沿用原有 CDC 位點邏輯。啟用讀鎖時，SynchDB 直接使用來源 FDW 已載入的用戶端函式庫。建置 SynchDB 無須另裝 MySQL 或 FreeTDS 開發套件。</p>
+<p>設定 <code>synchdb.fdw_snapshot_skip_failed_tables = on</code> 並重新載入設定後，FDW 複製某張表的資料失敗時，會回滾該表本次寫入的資料、將錯誤記入 <code>public.synchdb_fdw_snapshot_errors_&lt;connector&gt;</code>，並繼續複製其餘表。快照交易提交後，成功表的資料會保留；若仍有失敗表，連接器會在進入 CDC 前暫停。開啟此設定會啟用逐表複製子交易，即使 <code>synchdb.fdw_migrate_with_subtx</code> 為關閉。預設值為 <code>off</code>，沿用原有的複製策略。</p>
+<p>若加鎖的資料快照失敗，重試時會重新鎖住全部入選表、取得新的位點，並重新複製資料。</p>
 <h2 id="oracle-olr-fdw"><strong>Oracle 和 OLR 連接器的 FDW 快照</strong><a class="headerlink" href="#oracle-olr-fdw" title="Permanent link">&para;</a></h2>
 <p>可以使用 oracle_fdw 為 Oracle 和 OLR 連接器執行初始快照，速度比 Debezium 的同類工具快得多。 SynchDB 整合了 <a href="https://github.com/laurenz/oracle_fdw">oracle_fdw</a> 2.8.0 版本，其底層驅動程式為 OCI v23.9.0。這只是測試版本，更舊或更新的版本可能也適用。</p>
 <h3 id="oci"><strong>安裝 OCI</strong><a class="headerlink" href="#oci" title="Permanent link">&para;</a></h3>
@@ -2388,16 +2420,10 @@ sudo<span class="w"> </span>make<span class="w"> </span>install
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": ["navigation.tabs", "navigation.sections", "navigation.top", "search.suggest", "search.highlight", "content.tabs.link", "content.code.annotation", "content.code.copy"], "search": "../../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "\u5df2\u590d\u5236", "clipboard.copy": "\u590d\u5236", "search.result.more.one": "\u5728\u8be5\u9875\u4e0a\u8fd8\u6709 1 \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.more.other": "\u5728\u8be5\u9875\u4e0a\u8fd8\u6709 # \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.none": "\u6ca1\u6709\u627e\u5230\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.one": "\u627e\u5230 1 \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.other": "# \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.placeholder": "\u952e\u5165\u4ee5\u5f00\u59cb\u641c\u7d22", "search.result.term.missing": "\u7f3a\u5c11", "select.version": "\u9009\u62e9\u5f53\u524d\u7248\u672c"}, "version": {"provider": "mike"}}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": ["navigation.tabs", "navigation.sections", "navigation.top", "search.suggest", "search.highlight", "content.tabs.link", "content.code.annotation", "content.code.copy"], "search": "../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "\u5df2\u590d\u5236", "clipboard.copy": "\u590d\u5236", "search.result.more.one": "\u5728\u8be5\u9875\u4e0a\u8fd8\u6709 1 \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.more.other": "\u5728\u8be5\u9875\u4e0a\u8fd8\u6709 # \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.none": "\u6ca1\u6709\u627e\u5230\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.one": "\u627e\u5230 1 \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.other": "# \u4e2a\u7b26\u5408\u6761\u4ef6\u7684\u7ed3\u679c", "search.result.placeholder": "\u952e\u5165\u4ee5\u5f00\u59cb\u641c\u7d22", "search.result.term.missing": "\u7f3a\u5c11", "select.version": "\u9009\u62e9\u5f53\u524d\u7248\u672c"}, "version": {"provider": "mike"}}</script>
     
     
-      <script src="../../../assets/javascripts/bundle.d7400e89.min.js"></script>
-      
-        <script src="../../../js/print-site.js"></script>
-      
-        <script src="../../../js/print-site.js"></script>
-      
-        <script src="../../../js/print-site.js"></script>
+      <script src="../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
     
   </body>

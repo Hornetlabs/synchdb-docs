@@ -31,7 +31,7 @@
       
       
       <link rel="icon" href="../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.7">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
       
@@ -39,10 +39,10 @@
       
     
     
-      <link rel="stylesheet" href="../../assets/stylesheets/main.ec1eaa64.min.css">
+      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
       
         
-        <link rel="stylesheet" href="../../assets/stylesheets/palette.ab4e12ef.min.css">
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.fb2fffe2.min.css">
       
       
 
@@ -2233,14 +2233,7 @@
 </ul>
 <h2 id="how-synchdb-guarentees-consistency-and-obtains-cut-off-point"><strong>How Synchdb Guarentees Consistency and Obtains Cut-Off Point</strong><a class="headerlink" href="#how-synchdb-guarentees-consistency-and-obtains-cut-off-point" title="Permanent link">&para;</a></h2>
 <h3 id="mysql-connector"><strong>MySQL Connector</strong><a class="headerlink" href="#mysql-connector" title="Permanent link">&para;</a></h3>
-<ul>
-<li>Begin a transaction in repeatable read isolation level.</li>
-<li>Temporarily put a table read lock on all desired tables.</li>
-<li>Read <code>binlog_log_file</code>, <code>binlog_pos</code> and <code>server_id</code> from global configuration. These are served as "cut-off" point for the snapshot.</li>
-<li>Release the table locks.</li>
-<li>In the same repeatable read transaction, migrate all desired tables schema and data with proper type translations</li>
-<li>Once done, the CDC can resume from the cut-off point, which will handle the data changes that happened during the snapshot.</li>
-</ul>
+<p>When <code>synchdb.fdw_snapshot_lock_tables</code> is enabled, SynchDB locks the selected tables before reading the binlog position and releases them once copying finishes or fails. The default is off. Successful snapshots can continue to CDC in either mode. <a href="../../user-guide/configure_snapshot_engine/">Configure the snapshot engine</a></p>
 <p>WARNING: <strong>BACKUP_ADMIN permission is required to obtain the "cut-point" parameters.</strong></p>
 <h3 id="postgres-connector"><strong>Postgres Connector</strong><a class="headerlink" href="#postgres-connector" title="Permanent link">&para;</a></h3>
 <ul>
@@ -2265,10 +2258,10 @@
 <h3 id="microsoft-sql-server-connector"><strong>Microsoft SQL Server Connector</strong><a class="headerlink" href="#microsoft-sql-server-connector" title="Permanent link">&para;</a></h3>
 <ul>
 <li>Before the snapshot begins, read <code>sys.fn_cdc_get_max_lsn()</code>, which serves as the snapshot cut-off point. SQL Server Change Data Capture (CDC) must already be enabled on the source database and desired tables, as required by the Debezium SQL Server connector.</li>
-<li>Migrate all desired tables' schema and data through ordinary (autocommit) <code>tds_fdw</code> foreign-table reads. No table locks or special transaction isolation level is used.</li>
+<li>Migrate all desired tables' schema and data through ordinary (autocommit) <code>tds_fdw</code> foreign-table reads. With <code>synchdb.fdw_snapshot_lock_tables</code> enabled, a separate connection holds shared table locks during the copy.</li>
 <li>Once done, Debezium recovery mode rebuilds SQL Server schema history without taking another data snapshot, then CDC resumes from the cut-off <code>commit_lsn</code>.</li>
 </ul>
-<p>&lt;<strong>NOTE</strong>&gt; Unlike Oracle's Flashback query or a held-open repeatable-read transaction, <code>tds_fdw</code> does not manage one remote transaction across all foreign-table reads. Changes committed after the cut-off can therefore appear in both the FDW copy and CDC replay. SynchDB makes replayed SQL Server create events idempotent by checking the destination primary key (or replica identity) and skipping rows already copied. Tables used with FDW snapshot plus CDC should therefore have a primary key; without one, overlap cannot be de-duplicated reliably.</p>
+<p>&lt;<strong>NOTE</strong>&gt; SQL Server CDC captures changes asynchronously. Even with source table locks, transactions that committed before locking can appear in the copy and later in CDC if capture was behind when SynchDB read the cutoff. SynchDB makes replayed SQL Server create events idempotent by checking the destination primary key (or replica identity) and skipping rows already copied. Tables used with FDW snapshot plus CDC should therefore have a primary key; without one, overlap cannot be de-duplicated reliably.</p>
 <h2 id="how-does-fdw-based-snapshot-work"><strong>How does FDW Based Snapshot Work</strong><a class="headerlink" href="#how-does-fdw-based-snapshot-work" title="Permanent link">&para;</a></h2>
 <p>FDW based snapshot consists of about 10 steps:</p>
 <h3 id="1-preparation"><strong>1. Preparation</strong><a class="headerlink" href="#1-preparation" title="Permanent link">&para;</a></h3>
@@ -2399,12 +2392,10 @@
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.tabs", "navigation.sections", "navigation.top", "search.suggest", "search.highlight", "content.tabs.link", "content.code.annotation", "content.code.copy"], "search": "../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"provider": "mike"}}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.tabs", "navigation.sections", "navigation.top", "search.suggest", "search.highlight", "content.tabs.link", "content.code.annotation", "content.code.copy"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"provider": "mike"}}</script>
     
     
-      <script src="../../assets/javascripts/bundle.d7400e89.min.js"></script>
-      
-        <script src="../../js/print-site.js"></script>
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
     
   </body>

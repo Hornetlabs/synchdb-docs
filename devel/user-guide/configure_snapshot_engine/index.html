@@ -31,7 +31,7 @@
       
       
       <link rel="icon" href="../../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.7">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
       
@@ -39,10 +39,10 @@
       
     
     
-      <link rel="stylesheet" href="../../assets/stylesheets/main.ec1eaa64.min.css">
+      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
       
         
-        <link rel="stylesheet" href="../../assets/stylesheets/palette.ab4e12ef.min.css">
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.fb2fffe2.min.css">
       
       
 
@@ -1765,6 +1765,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="FDW Based Initial Snapshot">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#mysql-and-sql-server-source-table-locks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        MySQL and SQL Server source table locks
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -2012,6 +2029,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="FDW Based Initial Snapshot">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#mysql-and-sql-server-source-table-locks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        MySQL and SQL Server source table locks
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -2207,6 +2241,12 @@
 <li>Triggered automatically upon <code>synchdb_start_engine_bgw()</code> with a snapshot mode that requires doing a snapshot and will not repeat again if completed.</li>
 <li>Corresponding FDWs must be available.</li>
 </ul>
+<h3 id="mysql-and-sql-server-source-table-locks">MySQL and SQL Server source table locks<a class="headerlink" href="#mysql-and-sql-server-source-table-locks" title="Permanent link">&para;</a></h3>
+<p>Set <code>synchdb.fdw_snapshot_lock_tables = on</code> in <code>postgresql.conf</code> and reload the configuration to enable read locks for subsequent FDW data snapshots. The default is <code>off</code>. With locks enabled, reads can continue and writes to selected tables wait until copying finishes or fails. MySQL requires <code>SELECT</code> and <code>LOCK TABLES</code> privileges. SQL Server uses shared table locks in a transaction. Pause DDL on the selected tables during the snapshot.</p>
+<p>SynchDB holds the source locks from the CDC offset read through the last table scan. Even in a local PostgreSQL <code>REPEATABLE READ</code> transaction, the FDW interface does not require scans to share a remote snapshot. The <code>mysql_fdw</code> and <code>tds_fdw</code> scans used by SynchDB do not guarantee a common snapshot at the recorded offset. If SynchDB released the locks immediately after reading the offset, a row inserted and committed before its table was scanned could be copied by the snapshot and then replayed by CDC.</p>
+<p>With locks disabled, a successful full snapshot can proceed to CDC even when different tables were read at different times. Both settings use the existing CDC offset handling. With locking enabled, SynchDB uses the client library already loaded by the source FDW. Building SynchDB requires no additional MySQL or FreeTDS development packages.</p>
+<p>Set <code>synchdb.fdw_snapshot_skip_failed_tables = on</code> and reload the configuration to keep successful tables when an FDW data copy fails for an individual table. SynchDB rolls back that table’s copy, records it in <code>public.synchdb_fdw_snapshot_errors_&lt;connector&gt;</code>, and continues copying the remaining tables. After the snapshot transaction commits, the connector pauses before CDC if errors remain. This setting enables per-table subtransactions for the copy even when <code>synchdb.fdw_migrate_with_subtx</code> is off. The default is <code>off</code>, which preserves the existing copy policy.</p>
+<p>If a locked data copy fails, the next attempt recopies the selected tables under a new lock and reads a fresh cutoff.</p>
 <h2 id="fdw-snapshot-for-oracle-and-olr-connectors"><strong>FDW Snapshot for Oracle and OLR Connectors</strong><a class="headerlink" href="#fdw-snapshot-for-oracle-and-olr-connectors" title="Permanent link">&para;</a></h2>
 <p>It is possible to use oracle_fdw to perform initial snapshot for Oracle and OLR connectors which is significantly faster than Debezium counterpart. SynchDB integrates with <a href="https://github.com/laurenz/oracle_fdw">oracle_fdw</a> version 2.8.0 with OCI v23.9.0 as its underlying driver. This is just the version tested, older or newer versions may still work.</p>
 <h3 id="install-oci"><strong>Install OCI</strong><a class="headerlink" href="#install-oci" title="Permanent link">&para;</a></h3>
@@ -2380,12 +2420,10 @@ sudo<span class="w"> </span>make<span class="w"> </span>install
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.tabs", "navigation.sections", "navigation.top", "search.suggest", "search.highlight", "content.tabs.link", "content.code.annotation", "content.code.copy"], "search": "../../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"provider": "mike"}}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.tabs", "navigation.sections", "navigation.top", "search.suggest", "search.highlight", "content.tabs.link", "content.code.annotation", "content.code.copy"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"provider": "mike"}}</script>
     
     
-      <script src="../../assets/javascripts/bundle.d7400e89.min.js"></script>
-      
-        <script src="../../js/print-site.js"></script>
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
     
   </body>
